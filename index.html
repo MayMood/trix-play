@@ -35,7 +35,7 @@ button{font:inherit;font-weight:700;color:#160f1c;background:#ffc94d;border:0;pa
 </div>
 <script>
 {
-  const V = "8362cad773", SIZES = {"Build/Web.loader.js": 18864, "Build/Web.framework.js": 372898, "Build/Web.wasm": 11500345, "Build/Web.data": 16826371};
+  const V = "5bad1d4e60", SIZES = {"Build/Web.loader.js": 18864, "Build/Web.framework.js": 373442, "Build/Web.wasm": 11536069, "Build/Web.data": 16835815};
   const $ = id => document.getElementById(id), canvas = $("unity-canvas");
   const bar = k => { $("fill").style.width = Math.round(k * 100) + "%"; };
   const fail = m => { $("load").hidden = false; $("bar").hidden = true; $("msg").textContent = "The game could not start: " + m; };
@@ -63,7 +63,13 @@ button{font:inherit;font-weight:700;color:#160f1c;background:#ffc94d;border:0;pa
       }
       done += SIZES[f]; bar(0.8 * done / all);
     }
-    await cache.put(new URL("./", location.href).href, await fetch("./").then(r => r.ok ? r : Promise.reject(new Error("offline"))).catch(async () => (await caches.match(new URL("./", location.href).href)) || Response.error())).catch(() => {});
+    // save this version's own page too. The query gets past sw.js, which would answer with the previous version's page
+    const home = new URL("./", location.href).href;
+    if (!(await cache.match(home))) {
+      const html = await fetch(home + "?fresh=" + V).then(r => r.text()).catch(() => "");
+      if (!html.includes('V = "' + V + '"')) return;   // not this version's page: keep the previous version for offline, play this one now
+      await cache.put(home, new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+    }
     for (const k of await caches.keys()) if (k.startsWith("trix-") && k !== "trix-" + V) await caches.delete(k);
   };
   const play = () => {
